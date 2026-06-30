@@ -1,0 +1,958 @@
+loadstring(game:HttpGet(("https://raw.githubusercontent.com/daucobonhi/Ui-Redz-V2/refs/heads/main/UiREDzV2.lua")))()
+
+local Window = MakeWindow({
+  Hub = {
+    Title = "long Roblox",
+    Animation = "tiktok: long Roblox"
+  },
+  Key = {
+    KeySystem = false,
+    Title = "Key System",
+    Description = "",
+    KeyLink = "",
+    Keys = {"1234"},
+    Notifi = {
+      Notifications = true,
+      CorrectKey = "Running the Script...",
+      Incorrectkey = "The key is incorrect",
+      CopyKeyLink = "Copied to Clipboard"
+    }
+  }
+})
+
+MinimizeButton({
+  Image = "http://www.roblox.com/asset/?id=83190276951914",
+  Size = {60, 60},
+  Color = Color3.fromRGB(10, 10, 10),
+  Corner = true,
+  Stroke = false,
+  StrokeColor = Color3.fromRGB(255, 0, 0)
+})
+
+-- ==================== TẠO TAB ====================
+local Tab1o = MakeTab({Name = " level và seven"})
+local Tab2o = MakeTab({Name = "Script tổng hợp"})
+local Tab3o = MakeTab({Name = "🎯 Aimbot vòng tròn"})
+
+-- ==================== BUTTON TAB 1 ====================
+AddButton(Tab1o, {
+  Name = "RUBUV6",
+  Callback = function()
+    repeat wait() until game:IsLoaded() and game.Players.LocalPlayer
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/Teddyseetink/RUBU/refs/heads/main/RUBUV6.lua"))()
+  end
+})
+
+AddButton(Tab1o, {
+  Name = "BananaHub",
+  Callback = function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/longhihilonghihi-hub/BananaHub/refs/heads/main/CombackVersion"))()
+  end
+})
+
+-- ==================== BIẾN TOÀN CỤC ====================
+local currentTarget = nil
+local targetUserId = nil
+local AimbotConnection = nil
+local TargetLocked = false
+local OriginalCFrame = nil
+local AutoResetEnabled = false
+local ResetPosition = nil
+local ResetConnection = nil
+local LastIslandPosition = nil
+local IslandCheckConnection = nil
+
+-- ==================== CẤU HÌNH ====================
+local Config = {
+  aimbotEnabled = false,
+  teamCheck = false,
+  wallCheck = false,
+  blatantMode = false,
+  smoothness = 0.15,
+  aimRadius = 150,
+  autoShoot = false,
+  shootKey = Enum.KeyCode.LeftControl,
+  autoReset = false,
+  resetDistance = 500,
+  saveIsland = true,
+  espEnabled = false,
+  teleportEnabled = false
+}
+
+-- ==================== BIẾN ESP ====================
+local ESPEnabled = false
+local ESPObjects = {}
+local ESPConnection = nil
+local ESPDistance = true
+local ESPName = true
+
+-- ==================== HÀM TÌM HÒN ĐẢO ====================
+local function FindNearestIsland(position)
+  local nearest = nil
+  local nearestDist = math.huge
+  
+  for _, part in pairs(workspace:GetDescendants()) do
+    if part:IsA("BasePart") and (part.Name:lower():find("island") or 
+       part.Name:lower():find("ground") or 
+       part.Name:lower():find("terrain") or
+       part.Name:lower():find("platform")) then
+      
+      if part.Size.Magnitude > 10 then
+        local dist = (part.Position - position).Magnitude
+        if dist < nearestDist then
+          nearestDist = dist
+          nearest = part
+        end
+      end
+    end
+  end
+  
+  if not nearest then
+    for _, part in pairs(workspace:GetDescendants()) do
+      if part:IsA("BasePart") and part.Anchored and part.Size.Y > 1 then
+        local dist = (part.Position - position).Magnitude
+        if dist < nearestDist and dist < 200 then
+          nearestDist = dist
+          nearest = part
+        end
+      end
+    end
+  end
+  
+  return nearest, nearestDist
+end
+
+-- ==================== HÀM ESP ====================
+local function CreateESP()
+  if ESPConnection then
+    ESPConnection:Disconnect()
+    ESPConnection = nil
+  end
+  
+  for _, data in pairs(ESPObjects) do
+    if data.Billboard then
+      data.Billboard:Destroy()
+    end
+  end
+  ESPObjects = {}
+  
+  if not ESPEnabled then return end
+  
+  local Players = game:GetService("Players")
+  local LocalPlayer = Players.LocalPlayer
+  
+  for _, player in pairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer and player.Character then
+      local root = player.Character:FindFirstChild("HumanoidRootPart")
+      if root then
+        local billboard = Instance.new("BillboardGui")
+        billboard.Name = "ESP_" .. player.Name
+        billboard.Size = UDim2.new(0, 200, 0, 60)
+        billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+        billboard.AlwaysOnTop = true
+        billboard.Parent = root
+        
+        local frame = Instance.new("Frame")
+        frame.Size = UDim2.new(1, 0, 1, 0)
+        frame.BackgroundTransparency = 1
+        frame.Parent = billboard
+        
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Size = UDim2.new(1, 0, 0, 25)
+        nameLabel.Position = UDim2.new(0, 0, 0, 0)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Text = player.Name
+        nameLabel.TextSize = 14
+        nameLabel.Font = Enum.Font.SourceSansBold
+        nameLabel.TextStrokeTransparency = 0.3
+        nameLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        nameLabel.Parent = frame
+        nameLabel.Visible = ESPName
+        
+        if player.Team == LocalPlayer.Team then
+          nameLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+        else
+          nameLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
+        end
+        
+        local distLabel = Instance.new("TextLabel")
+        distLabel.Size = UDim2.new(1, 0, 0, 20)
+        distLabel.Position = UDim2.new(0, 0, 1, -20)
+        distLabel.BackgroundTransparency = 1
+        distLabel.Text = "0m"
+        distLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+        distLabel.TextSize = 12
+        distLabel.Font = Enum.Font.SourceSansBold
+        distLabel.Parent = frame
+        distLabel.Visible = ESPDistance
+        
+        ESPObjects[player] = {
+          Billboard = billboard,
+          DistLabel = distLabel,
+          Root = root,
+          NameLabel = nameLabel
+        }
+      end
+    end
+  end
+  
+  ESPConnection = game:GetService("RunService").Heartbeat:Connect(function()
+    if not ESPEnabled then 
+      if ESPConnection then
+        ESPConnection:Disconnect()
+        ESPConnection = nil
+      end
+      return 
+    end
+    
+    local LocalPlayer = game:GetService("Players").LocalPlayer
+    for player, data in pairs(ESPObjects) do
+      if data.Root and LocalPlayer.Character then
+        local localRoot = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if localRoot then
+          local dist = (data.Root.Position - localRoot.Position).Magnitude
+          if data.DistLabel then
+            data.DistLabel.Text = string.format("%.0fm", dist)
+            data.DistLabel.Visible = ESPDistance
+          end
+          if data.NameLabel then
+            data.NameLabel.Visible = ESPName
+            if player.Team == LocalPlayer.Team then
+              data.NameLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+            else
+              data.NameLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
+            end
+          end
+        end
+      end
+    end
+  end)
+end
+
+-- ==================== HÀM TELEPORT ====================
+local function TeleportToNearest()
+  local Players = game:GetService("Players")
+  local LocalPlayer = Players.LocalPlayer
+  
+  local nearest = nil
+  local minDist = math.huge
+  
+  for _, player in pairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer and player.Character then
+      local root = player.Character:FindFirstChild("HumanoidRootPart")
+      if root and LocalPlayer.Character then
+        local localRoot = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if localRoot then
+          local dist = (root.Position - localRoot.Position).Magnitude
+          if dist < minDist then
+            minDist = dist
+            nearest = player
+          end
+        end
+      end
+    end
+  end
+  
+  if nearest and nearest.Character then
+    local root = nearest.Character:FindFirstChild("HumanoidRootPart")
+    if root and LocalPlayer.Character then
+      local localRoot = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+      if localRoot then
+        localRoot.CFrame = root.CFrame + Vector3.new(0, 3, 0)
+        print("✅ Teleport đến " .. nearest.Name)
+        
+        local effect = Instance.new("Part")
+        effect.Size = Vector3.new(3, 3, 3)
+        effect.Position = localRoot.Position
+        effect.Anchored = true
+        effect.CanCollide = false
+        effect.Transparency = 0.3
+        effect.BrickColor = BrickColor.new("Bright green")
+        effect.Material = Enum.Material.Neon
+        effect.Parent = workspace
+        game:GetService("Debris"):AddItem(effect, 0.5)
+        return true
+      end
+    end
+  else
+    print("❌ Không tìm thấy người chơi")
+    return false
+  end
+end
+
+local function TeleportToTarget()
+  if not currentTarget then
+    print("❌ Không có mục tiêu")
+    return false
+  end
+  
+  local Players = game:GetService("Players")
+  local LocalPlayer = Players.LocalPlayer
+  
+  if currentTarget and currentTarget.Character then
+    local root = currentTarget.Character:FindFirstChild("HumanoidRootPart")
+    if root and LocalPlayer.Character then
+      local localRoot = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+      if localRoot then
+        localRoot.CFrame = root.CFrame + Vector3.new(0, 3, 0)
+        print("✅ Teleport đến " .. currentTarget.Name)
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- ==================== HÀM RESET ====================
+local function ManualReset()
+  local Players = game:GetService("Players")
+  local LocalPlayer = Players.LocalPlayer
+  
+  if not LocalPlayer.Character then 
+    print("❌ Không có nhân vật")
+    return 
+  end
+  
+  local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+  if not root then 
+    print("❌ Không tìm thấy HumanoidRootPart")
+    return 
+  end
+  
+  local humanoid = LocalPlayer.Character:FindFirstChild("Humanoid")
+  if not humanoid then 
+    print("❌ Không tìm thấy Humanoid")
+    return 
+  end
+  
+  if ResetPosition then
+    root.CFrame = CFrame.new(ResetPosition + Vector3.new(0, 5, 0))
+    humanoid.PlatformStand = false
+    print("✅ Đã reset về đảo hiện tại!")
+    
+    local effect = Instance.new("Part")
+    effect.Size = Vector3.new(5, 5, 5)
+    effect.Position = ResetPosition + Vector3.new(0, 3, 0)
+    effect.Anchored = true
+    effect.CanCollide = false
+    effect.Transparency = 0.3
+    effect.BrickColor = BrickColor.new("Bright blue")
+    effect.Material = Enum.Material.Neon
+    effect.Parent = workspace
+    game:GetService("Debris"):AddItem(effect, 1)
+  else
+    local spawn = workspace:FindFirstChild("SpawnLocation")
+    if spawn then
+      root.CFrame = CFrame.new(spawn.Position + Vector3.new(0, 3, 0))
+      ResetPosition = spawn.Position
+      print("✅ Đã reset về spawn!")
+    else
+      root.CFrame = CFrame.new(Vector3.new(0, 10, 0))
+      ResetPosition = Vector3.new(0, 10, 0)
+      print("✅ Đã reset về vị trí mặc định!")
+    end
+  end
+end
+
+-- ==================== HÀM TỰ ĐỘNG RESET ====================
+local function StartAutoReset()
+  if ResetConnection then
+    ResetConnection:Disconnect()
+    ResetConnection = nil
+  end
+  
+  if not Config.autoReset then return end
+  
+  print("✅ Đã bật tự động reset")
+  
+  local Players = game:GetService("Players")
+  local LocalPlayer = Players.LocalPlayer
+  
+  if LocalPlayer.Character then
+    local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if root then
+      ResetPosition = root.Position
+      print("📍 Vị trí reset: " .. tostring(ResetPosition))
+    end
+  end
+  
+  if not ResetPosition then
+    local spawn = workspace:FindFirstChild("SpawnLocation")
+    if spawn then
+      ResetPosition = spawn.Position
+    else
+      ResetPosition = Vector3.new(0, 10, 0)
+    end
+    print("📍 Vị trí reset mặc định: " .. tostring(ResetPosition))
+  end
+  
+  if Config.saveIsland then
+    LastIslandPosition = ResetPosition
+    print("🏝️ Đã lưu vị trí đảo hiện tại")
+  end
+  
+  ResetConnection = game:GetService("RunService").Heartbeat:Connect(function()
+    if not Config.autoReset then 
+      if ResetConnection then
+        ResetConnection:Disconnect()
+        ResetConnection = nil
+      end
+      return 
+    end
+    
+    local LocalPlayer = game:GetService("Players").LocalPlayer
+    if not LocalPlayer.Character then return end
+    
+    local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    
+    local humanoid = LocalPlayer.Character:FindFirstChild("Humanoid")
+    if not humanoid then return end
+    
+    local currentPos = root.Position
+    
+    if currentPos.Y < -50 then
+      print("⚠️ Đang rơi xuống vực! Reset về đảo...")
+      if ResetPosition then
+        root.CFrame = CFrame.new(ResetPosition + Vector3.new(0, 5, 0))
+      else
+        root.CFrame = CFrame.new(Vector3.new(0, 10, 0))
+      end
+      humanoid.PlatformStand = false
+      return
+    end
+    
+    if ResetPosition then
+      local distToIsland = (currentPos - ResetPosition).Magnitude
+      if distToIsland > Config.resetDistance then
+        print("⚠️ Đi quá xa đảo (" .. string.format("%.0f", distToIsland) .. "m)! Reset về đảo...")
+        root.CFrame = CFrame.new(ResetPosition + Vector3.new(0, 5, 0))
+        humanoid.PlatformStand = false
+        return
+      end
+    end
+  end)
+end
+
+-- ==================== TAB SCRIPT TỔNG HỢP ====================
+-- Nút ESP
+AddButton(Tab2o, {
+  Name = "👁️ BẬT/TẮT ESP",
+  Callback = function()
+    ESPEnabled = not ESPEnabled
+    Config.espEnabled = ESPEnabled
+    if ESPEnabled then
+      print("✅ Đã bật ESP")
+      CreateESP()
+    else
+      print("❌ Đã tắt ESP")
+      if ESPConnection then
+        ESPConnection:Disconnect()
+        ESPConnection = nil
+      end
+      for _, data in pairs(ESPObjects) do
+        if data.Billboard then
+          data.Billboard:Destroy()
+        end
+      end
+      ESPObjects = {}
+    end
+  end
+})
+
+-- Nút Teleport
+AddButton(Tab2o, {
+  Name = "🚀 BẬT/TẮT TELEPORT",
+  Callback = function()
+    Config.teleportEnabled = not Config.teleportEnabled
+    
+    if Config.teleportEnabled then
+      print("✅ Đã bật Teleport (nhấn T để teleport)")
+      -- Tạo notification
+      local notif = Instance.new("TextLabel")
+      notif.Parent = game.CoreGui
+      notif.Size = UDim2.new(0, 300, 0, 40)
+      notif.Position = UDim2.new(0.5, -150, 0.8, 0)
+      notif.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+      notif.BackgroundTransparency = 0.2
+      notif.Text = "🚀 Teleport đã bật! Nhấn T để teleport"
+      notif.TextColor3 = Color3.fromRGB(255, 255, 255)
+      notif.Font = Enum.Font.GothamBold
+      notif.TextSize = 16
+      notif.ZIndex = 10
+      
+      local corner = Instance.new("UICorner")
+      corner.Parent = notif
+      corner.CornerRadius = UDim.new(0, 8)
+      
+      game:GetService("Debris"):AddItem(notif, 3)
+    else
+      print("❌ Đã tắt Teleport")
+      local notif = Instance.new("TextLabel")
+      notif.Parent = game.CoreGui
+      notif.Size = UDim2.new(0, 300, 0, 40)
+      notif.Position = UDim2.new(0.5, -150, 0.8, 0)
+      notif.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+      notif.BackgroundTransparency = 0.2
+      notif.Text = "❌ Teleport đã tắt"
+      notif.TextColor3 = Color3.fromRGB(255, 255, 255)
+      notif.Font = Enum.Font.GothamBold
+      notif.TextSize = 16
+      notif.ZIndex = 10
+      
+      local corner = Instance.new("UICorner")
+      corner.Parent = notif
+      corner.CornerRadius = UDim.new(0, 8)
+      
+      game:GetService("Debris"):AddItem(notif, 2)
+    end
+  end
+})
+
+-- Nút Teleport đến gần nhất
+AddButton(Tab2o, {
+  Name = "📍 Teleport đến gần nhất",
+  Callback = function()
+    TeleportToNearest()
+  end
+})
+
+-- Nút Teleport đến mục tiêu
+AddButton(Tab2o, {
+  Name = "🎯 Teleport đến mục tiêu",
+  Callback = function()
+    TeleportToTarget()
+  end
+})
+
+-- Nút Reset
+AddButton(Tab2o, {
+  Name = "🏝️ Reset về đảo hiện tại",
+  Callback = function()
+    ManualReset()
+  end
+})
+
+-- Toggle Auto Reset
+AddToggle(Tab2o, {
+  Name = "🔄 Tự động reset khi rơi/xa",
+  Default = false,
+  Callback = function(State)
+    Config.autoReset = State
+    if State then
+      local Players = game:GetService("Players")
+      local LocalPlayer = Players.LocalPlayer
+      if LocalPlayer.Character then
+        local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root then
+          ResetPosition = root.Position
+          print("📍 Đã lưu vị trí đảo hiện tại: " .. tostring(ResetPosition))
+        end
+      end
+      StartAutoReset()
+    else
+      if ResetConnection then
+        ResetConnection:Disconnect()
+        ResetConnection = nil
+      end
+      print("❌ Đã tắt tự động reset")
+    end
+  end
+})
+
+AddSlider(Tab2o, {
+  Name = "📏 Khoảng cách reset (m)",
+  Min = 100,
+  Max = 1000,
+  Default = 500,
+  Callback = function(Value)
+    Config.resetDistance = Value
+    print("✅ Khoảng cách reset: " .. Value .. "m")
+  end
+})
+
+-- ==================== TAB AIMBOT ====================
+AddToggle(Tab3o, {
+  Name = "🔫 Bật/Tắt Aimbot",
+  Default = false,
+  Callback = function(State)
+    Config.aimbotEnabled = State
+    if State then
+      print("✅ Đã bật Aimbot")
+      TargetLocked = false
+      StartAimbot()
+    else
+      print("❌ Đã tắt Aimbot")
+      if AimbotConnection then
+        AimbotConnection:Disconnect()
+        AimbotConnection = nil
+      end
+      currentTarget = nil
+      targetUserId = nil
+      TargetLocked = false
+      if OriginalCFrame and workspace.CurrentCamera then
+        workspace.CurrentCamera.CFrame = OriginalCFrame
+      end
+    end
+  end
+})
+
+AddToggle(Tab3o, {
+  Name = "👥 Team Check",
+  Default = false,
+  Callback = function(State)
+    Config.teamCheck = State
+    print(State and "✅ Team Check: BẬT" or "❌ Team Check: TẮT")
+  end
+})
+
+AddToggle(Tab3o, {
+  Name = "🧱 Wall Check",
+  Default = false,
+  Callback = function(State)
+    Config.wallCheck = State
+    print(State and "✅ Wall Check: BẬT" or "❌ Wall Check: TẮT")
+  end
+})
+
+AddToggle(Tab3o, {
+  Name = "⚡ Blatant Mode",
+  Default = false,
+  Callback = function(State)
+    Config.blatantMode = State
+    print(State and "✅ Blatant Mode: BẬT" or "❌ Blatant Mode: TẮT")
+  end
+})
+
+AddToggle(Tab3o, {
+  Name = "🔫 Auto Shoot",
+  Default = false,
+  Callback = function(State)
+    Config.autoShoot = State
+    print(State and "✅ Auto Shoot: BẬT" or "❌ Auto Shoot: TẮT")
+  end
+})
+
+AddSlider(Tab3o, {
+  Name = "🔄 Độ mượt",
+  Min = 0,
+  Max = 1,
+  Default = 0.15,
+  Callback = function(Value)
+    Config.smoothness = Value
+    print("✅ Độ mượt: " .. Value)
+  end
+})
+
+AddSlider(Tab3o, {
+  Name = "👁️ Bán kính FOV",
+  Min = 50,
+  Max = 500,
+  Default = 150,
+  Callback = function(Value)
+    Config.aimRadius = Value
+    print("✅ Bán kính FOV: " .. Value)
+  end
+})
+
+-- ==================== HÀM AIMBOT ====================
+local function StartAimbot()
+  if AimbotConnection then
+    AimbotConnection:Disconnect()
+    AimbotConnection = nil
+  end
+  
+  if not Config.aimbotEnabled then 
+    return 
+  end
+  
+  local Players = game:GetService("Players")
+  local RunService = game:GetService("RunService")
+  local Camera = workspace.CurrentCamera
+  local LocalPlayer = Players.LocalPlayer
+  local VirtualUser = game:GetService("VirtualUser")
+  local Workspace = game:GetService("Workspace")
+  
+  OriginalCFrame = Camera.CFrame
+  
+  local function GetTarget()
+    if not Camera then return nil end
+    
+    if currentTarget and TargetLocked then
+      if currentTarget.Character then
+        local humanoid = currentTarget.Character:FindFirstChild("Humanoid")
+        if humanoid and humanoid.Health > 0 then
+          return currentTarget
+        else
+          TargetLocked = false
+          currentTarget = nil
+          targetUserId = nil
+        end
+      else
+        TargetLocked = false
+        currentTarget = nil
+        targetUserId = nil
+      end
+    end
+    
+    local closest = nil
+    local closestDist = math.huge
+    local center = Camera.CFrame.Position
+    local viewportSize = Camera.ViewportSize
+    local centerScreen = Vector2.new(viewportSize.X / 2, viewportSize.Y / 2)
+    
+    for _, player in pairs(Players:GetPlayers()) do
+      if player ~= LocalPlayer then
+        if Config.teamCheck and player.Team == LocalPlayer.Team then
+          continue
+        end
+        
+        local character = player.Character
+        if character and character:FindFirstChild("Head") then
+          local head = character.Head
+          local headPos = head.Position
+          
+          local screenPos, onScreen = Camera:WorldToViewportPoint(headPos)
+          
+          if onScreen then
+            local distToCenter = (Vector2.new(screenPos.X, screenPos.Y) - centerScreen).Magnitude
+            
+            if distToCenter <= Config.aimRadius then
+              local distance3D = (headPos - center).Magnitude
+              
+              if distance3D < closestDist then
+                if Config.wallCheck then
+                  local direction = (headPos - center).unit * distance3D
+                  local params = RaycastParams.new()
+                  params.FilterDescendantsInstances = {LocalPlayer.Character, Camera}
+                  params.FilterType = Enum.RaycastFilterType.Blacklist
+                  local result = Workspace:Raycast(center, direction, params)
+                  if result and result.Instance and result.Instance:IsDescendantOf(character) then
+                    closest = player
+                    closestDist = distance3D
+                  end
+                else
+                  closest = player
+                  closestDist = distance3D
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+    
+    return closest
+  end
+  
+  local function Shoot()
+    if not Config.autoShoot then return end
+    if not currentTarget then return end
+    
+    local character = currentTarget.Character
+    if not character then 
+      currentTarget = nil
+      targetUserId = nil
+      TargetLocked = false
+      return 
+    end
+    
+    local humanoid = character:FindFirstChild("Humanoid")
+    if not humanoid or humanoid.Health <= 0 then 
+      currentTarget = nil
+      targetUserId = nil
+      TargetLocked = false
+      return 
+    end
+    
+    pcall(function()
+      VirtualUser:CaptureController()
+      VirtualUser:ClickButton2(Vector2.new(0, 0), Camera.CFrame.Position)
+    end)
+  end
+  
+  local lastTarget = nil
+  local frameCount = 0
+  local smoothFactor = Config.blatantMode and 0.5 or Config.smoothness
+  
+  AimbotConnection = RunService.RenderStepped:Connect(function()
+    if not Config.aimbotEnabled then 
+      if AimbotConnection then
+        AimbotConnection:Disconnect()
+        AimbotConnection = nil
+      end
+      return 
+    end
+    
+    frameCount = frameCount + 1
+    if not Camera then return end
+    
+    local target = GetTarget()
+    
+    if target and target.Character and target.Character:FindFirstChild("Head") then
+      local humanoid = target.Character:FindFirstChild("Humanoid")
+      if humanoid and humanoid.Health > 0 then
+        if not TargetLocked then
+          currentTarget = target
+          targetUserId = target.UserId
+          TargetLocked = true
+          print("🔒 Đã khóa mục tiêu: " .. target.Name)
+        end
+        
+        local targetHead = target.Character.Head.Position
+        
+        if frameCount % 2 == 0 then
+          if lastTarget ~= target then
+            lastTarget = target
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, targetHead)
+          else
+            local newCFrame = CFrame.new(Camera.CFrame.Position, targetHead)
+            Camera.CFrame = Camera.CFrame:Lerp(newCFrame, smoothFactor)
+          end
+        end
+        
+        if Config.autoShoot and frameCount % 3 == 0 then
+          Shoot()
+        end
+      else
+        TargetLocked = false
+        currentTarget = nil
+        targetUserId = nil
+      end
+    else
+      if frameCount % 10 == 0 then
+        if not TargetLocked then
+          currentTarget = nil
+          targetUserId = nil
+        end
+      end
+    end
+  end)
+end
+
+-- ==================== THEO DÕI ĐẢO ====================
+local function StartIslandTracking()
+  if IslandCheckConnection then
+    IslandCheckConnection:Disconnect()
+    IslandCheckConnection = nil
+  end
+  
+  IslandCheckConnection = game:GetService("RunService").Heartbeat:Connect(function()
+    if not Config.saveIsland then return end
+    
+    local Players = game:GetService("Players")
+    local LocalPlayer = Players.LocalPlayer
+    if not LocalPlayer.Character then return end
+    
+    local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    
+    local currentPos = root.Position
+    
+    if math.floor(tick() % 10) == 0 then
+      local nearestIsland, dist = FindNearestIsland(currentPos)
+      
+      if nearestIsland and dist < 80 then
+        local newPos = nearestIsland.Position
+        if not ResetPosition or (newPos - ResetPosition).Magnitude > 50 then
+          ResetPosition = newPos
+          LastIslandPosition = ResetPosition
+          print("🏝️ Đã phát hiện đảo mới tại: " .. tostring(ResetPosition))
+          
+          local effect = Instance.new("Part")
+          effect.Size = Vector3.new(3, 3, 3)
+          effect.Position = ResetPosition + Vector3.new(0, 5, 0)
+          effect.Anchored = true
+          effect.CanCollide = false
+          effect.Transparency = 0.3
+          effect.BrickColor = BrickColor.new("Bright yellow")
+          effect.Material = Enum.Material.Neon
+          effect.Parent = workspace
+          game:GetService("Debris"):AddItem(effect, 2)
+        end
+      end
+    end
+  end)
+end
+
+-- ==================== PHÍM TẮT ====================
+game:GetService("UserInputService").InputBegan:Connect(function(input, gameProcessed)
+  if gameProcessed then return end
+  
+  -- Phím Z: Bật/Tắt Aimbot
+  if input.KeyCode == Enum.KeyCode.Z then
+    Config.aimbotEnabled = not Config.aimbotEnabled
+    
+    if Config.aimbotEnabled then
+      print("✅ Aimbot đã bật (phím Z)")
+      TargetLocked = false
+      StartAimbot()
+    else
+      print("❌ Aimbot đã tắt (phím Z)")
+      if AimbotConnection then
+        AimbotConnection:Disconnect()
+        AimbotConnection = nil
+      end
+      currentTarget = nil
+      targetUserId = nil
+      TargetLocked = false
+      if OriginalCFrame and workspace.CurrentCamera then
+        workspace.CurrentCamera.CFrame = OriginalCFrame
+      end
+    end
+  end
+  
+  -- Phím E: Bật/Tắt ESP
+  if input.KeyCode == Enum.KeyCode.E then
+    ESPEnabled = not ESPEnabled
+    Config.espEnabled = ESPEnabled
+    if ESPEnabled then
+      print("✅ ESP đã bật (phím E)")
+      CreateESP()
+    else
+      print("❌ ESP đã tắt (phím E)")
+      if ESPConnection then
+        ESPConnection:Disconnect()
+        ESPConnection = nil
+      end
+      for _, data in pairs(ESPObjects) do
+        if data.Billboard then
+          data.Billboard:Destroy()
+        end
+      end
+      ESPObjects = {}
+    end
+  end
+  
+  -- Phím T: Teleport đến gần nhất (khi bật teleport)
+  if input.KeyCode == Enum.KeyCode.T then
+    if Config.teleportEnabled then
+      TeleportToNearest()
+    else
+      print("❌ Teleport chưa bật! Nhấn nút 'BẬT/TẮT TELEPORT' trong menu")
+      -- Thông báo
+      local notif = Instance.new("TextLabel")
+      notif.Parent = game.CoreGui
+      notif.Size = UDim2.new(0, 300, 0, 40)
+      notif.Position = UDim2.new(0.5, -150, 0.8, 0)
+      notif.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+      notif.BackgroundTransparency = 0.2
+      notif.Text = "⚠️ Bật Teleport trong menu trước!"
+      notif.TextColor3 = Color3.fromRGB(255, 255, 255)
+      notif.Font = Enum.Font.GothamBold
+      notif.TextSize = 16
+      notif.ZIndex = 10
+      
+      local corner = Instance.new("UICorner")
+      corner.Parent = notif
+      corner.CornerRadius = UDim.new(0, 8)
+      
+      game:GetService("Debris"):AddItem(notif, 2)
+    end
+  end
+  
+  -- Phím R: Reset về đảo
+  if input.KeyCode == Enum.KeyCode.R then
+    ManualReset()
+  end
+end)
